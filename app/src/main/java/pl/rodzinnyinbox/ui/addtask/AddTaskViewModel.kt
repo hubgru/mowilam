@@ -1,16 +1,20 @@
 package pl.rodzinnyinbox.ui.addtask
 
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import pl.rodzinnyinbox.data.*
 import pl.rodzinnyinbox.domain.CategoryRepository
 import pl.rodzinnyinbox.domain.ReminderScheduler
 import pl.rodzinnyinbox.domain.TaskRepository
+import java.io.File
+import java.util.UUID
 
-/** Reprezentacja pojedynczej opcji kategorii w UI formularza. */
 data class CategoryOption(
     val key: String,
     val displayName: String,
@@ -19,51 +23,56 @@ data class CategoryOption(
 
 data class AddTaskUiState(
     val title: String = "",
+    val details: String = "",
     val selectedCategoryKey: String = Category.INNE.name,
     val priority: Priority = Priority.NORMALNE,
     val reminderLevel: ReminderLevel = ReminderLevel.BRAK,
     val dueDateMs: Long? = null,
     val availableCategories: List<CategoryOption> = emptyList(),
+    val attachmentPaths: List<String> = emptyList(),
     val titleError: String? = null,
     val reminderError: String? = null,
     val isSaved: Boolean = false,
 )
 
 class AddTaskViewModel(
+    application: Application,
     private val taskRepository: TaskRepository,
     private val categoryRepository: CategoryRepository,
     private val reminderScheduler: ReminderScheduler,
     private val savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     private val editTaskId: String? = savedStateHandle["taskId"]
+
+    // Stabilne ID zadania — dla nowych zadań generujemy z góry, żeby folder załączników
+    // mógł być tworzony przed faktycznym zapisem.
+    private val pendingTaskId: String = editTaskId ?: UUID.randomUUID().toString()
 
     private val _state = MutableStateFlow(AddTaskUiState())
     val uiState: StateFlow<AddTaskUiState> = _state.asStateFlow()
 
     init {
-        // Ładuj listę kategorii na żywo
         viewModelScope.launch {
             categoryRepository.observeCustom().collect { customCategories ->
                 _state.update { state ->
-                    val all = buildCategoryOptions(customCategories.map { it.name })
-                    // Jeśli aktualnie wybrana kategoria nie istnieje w nowej liście — zostaw
-                    state.copy(availableCategories = all)
+                    state.copy(availableCategories = buildCategoryOptions(customCategories.map { it.name }))
                 }
             }
         }
 
-        // Załaduj dane edytowanego zadania
         editTaskId?.let { id ->
             viewModelScope.launch {
                 val task = taskRepository.getById(id) ?: return@launch
                 _state.update {
                     it.copy(
                         title = task.title,
+                        details = task.details ?: "",
                         selectedCategoryKey = task.categories.firstOrNull() ?: Category.INNE.name,
                         priority = task.priorityEnum(),
                         reminderLevel = task.reminderLevelEnum(),
                         dueDateMs = task.dueAt,
+                        attachmentPaths = task.attachmentList(),
                     )
                 }
             }
@@ -71,6 +80,8 @@ class AddTaskViewModel(
     }
 
     fun setTitle(value: String) = _state.update { it.copy(title = value, titleError = null) }
+
+    fun setDetails(value: String) = _state.update { it.copy(details = value) }
 
     fun selectCategory(key: String) = _state.update { it.copy(selectedCategoryKey = key) }
 
@@ -81,12 +92,38 @@ class AddTaskViewModel(
 
     fun setDueDate(ms: Long?) = _state.update { it.copy(dueDateMs = ms) }
 
+    fun addAttachment(uri: Uri) {
+        val context = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val dir = File(context.filesDir, "attachments/$pendingTaskId").also { it.mkdirs() }
+            val mimeType = context.contentResolver.getType(uri)
+            val ext = when {
+                mimeType?.contains("png")  == true -> ".png"
+                mimeType?.contains("webp") == true -> ".webp"
+                mimeType?.contains("gif")  == true -> ".gif"
+                mimeType?.contains("bmp")  == true -> ".bmp"
+                else                               -> ".jpg"
+            }
+            val dest = File(dir, "${System.currentTimeMillis()}$ext")
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { out -> input.copyTo(out) }
+                }
+                _state.update { it.copy(attachmentPaths = it.attachmentPaths + dest.absolutePath) }
+            } catch (_: Exception) { /* brak dostępu do pliku — ignorujemy */ }
+        }
+    }
+
+    fun removeAttachment(path: String) {
+        File(path).delete()
+        _state.update { it.copy(attachmentPaths = it.attachmentPaths - path) }
+    }
+
     fun addCustomCategory(name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
             categoryRepository.add(trimmed)
-            // Automatycznie wybierz nowo dodaną kategorię
             _state.update { it.copy(selectedCategoryKey = trimmed) }
         }
     }
@@ -94,7 +131,6 @@ class AddTaskViewModel(
     fun deleteCustomCategory(key: String) {
         viewModelScope.launch {
             categoryRepository.delete(key)
-            // Jeśli usuwana kategoria była wybrana — wróć do INNE
             _state.update { state ->
                 if (state.selectedCategoryKey == key)
                     state.copy(selectedCategoryKey = Category.INNE.name)
@@ -116,13 +152,15 @@ class AddTaskViewModel(
         }
         viewModelScope.launch {
             val existing = editTaskId?.let { taskRepository.getById(it) }
-            val task = (existing ?: Task(title = "")).copy(
+            val task = (existing ?: Task(id = pendingTaskId, title = "")).copy(
                 title = titleTrimmed,
+                details = state.details.ifBlank { null },
                 categories = listOf(state.selectedCategoryKey),
                 priority = state.priority.name,
                 reminderLevel = state.reminderLevel.name,
                 dueAt = state.dueDateMs,
                 source = TaskSource.RECZNE.name,
+                attachmentPaths = state.attachmentPaths.joinToString(","),
             )
             taskRepository.save(task)
             reminderScheduler.cancel(task.id)

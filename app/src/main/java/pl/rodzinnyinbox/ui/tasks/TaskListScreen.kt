@@ -346,6 +346,15 @@ private fun TaskRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!task.details.isNullOrBlank()) {
+                    Text(
+                        text = task.details,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -359,6 +368,18 @@ private fun TaskRow(
                     if (!isDone && task.reminderLevelEnum() == ReminderLevel.ALARM) {
                         Icon(Icons.Default.Alarm, null, modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.error)
+                    }
+                    val attachCount = task.attachmentList().size
+                    if (attachCount > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(Icons.Default.AttachFile, null, modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("$attachCount", fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

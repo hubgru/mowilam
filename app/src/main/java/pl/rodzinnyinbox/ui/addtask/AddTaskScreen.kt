@@ -2,8 +2,14 @@ package pl.rodzinnyinbox.ui.addtask
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -12,12 +18,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pl.rodzinnyinbox.R
 import pl.rodzinnyinbox.data.Priority
 import pl.rodzinnyinbox.data.ReminderLevel
@@ -33,6 +45,10 @@ fun AddTaskScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> uri?.let { viewModel.addAttachment(it) } }
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) onBack()
@@ -82,7 +98,18 @@ fun AddTaskScreen(
                 maxLines = 3,
             )
 
-            // Kategoria — dynamiczna lista z możliwością dodawania
+            // Opis
+            SectionLabel("Opis (opcjonalnie)")
+            OutlinedTextField(
+                value = uiState.details,
+                onValueChange = viewModel::setDetails,
+                label = { Text("Szczegóły, notatki, instrukcje...") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 8,
+            )
+
+            // Kategoria
             SectionLabel(stringResource(R.string.field_category))
             CategorySelector(
                 categories = uiState.availableCategories,
@@ -127,6 +154,14 @@ fun AddTaskScreen(
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
+            // Załączniki graficzne
+            SectionLabel("Zdjęcia / załączniki")
+            AttachmentSection(
+                paths = uiState.attachmentPaths,
+                onAdd = { imagePicker.launch("image/*") },
+                onRemove = viewModel::removeAttachment,
+            )
+
             Spacer(Modifier.height(8.dp))
 
             Button(
@@ -138,6 +173,92 @@ fun AddTaskScreen(
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sekcja załączników
+// ─────────────────────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttachmentSection(
+    paths: List<String>,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        paths.forEach { path ->
+            AttachmentThumbnail(path = path, onRemove = { onRemove(path) })
+        }
+        OutlinedButton(
+            onClick = onAdd,
+            modifier = Modifier.size(88.dp),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Default.AddPhotoAlternate, null, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.height(2.dp))
+                Text("Dodaj", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentThumbnail(path: String, onRemove: () -> Unit) {
+    val bitmap by produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) {
+            val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+            BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+        }
+    }
+
+    Box(modifier = Modifier.size(88.dp)) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Image, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(24.dp),
+        ) {
+            Icon(
+                Icons.Default.Cancel,
+                contentDescription = "Usuń zdjęcie",
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Kategoria
+// ─────────────────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -160,8 +281,6 @@ private fun CategorySelector(
                 onDelete = if (!option.isBuiltIn) ({ categoryToDelete = option }) else null,
             )
         }
-
-        // Przycisk "+ Dodaj kategorię"
         InputChip(
             selected = false,
             onClick = { showAddDialog = true },
@@ -172,10 +291,7 @@ private fun CategorySelector(
 
     if (showAddDialog) {
         AddCategoryDialog(
-            onConfirm = { name ->
-                onAddNew(name)
-                showAddDialog = false
-            },
+            onConfirm = { name -> onAddNew(name); showAddDialog = false },
             onDismiss = { showAddDialog = false },
         )
     }
@@ -183,10 +299,7 @@ private fun CategorySelector(
     categoryToDelete?.let { option ->
         DeleteCategoryDialog(
             categoryName = option.displayName,
-            onConfirm = {
-                onDeleteCustom(option.key)
-                categoryToDelete = null
-            },
+            onConfirm = { onDeleteCustom(option.key); categoryToDelete = null },
             onDismiss = { categoryToDelete = null },
         )
     }
@@ -200,12 +313,7 @@ private fun CategoryChip(
     onDelete: (() -> Unit)?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FilterChip(
-            selected = isSelected,
-            onClick = onSelect,
-            label = { Text(option.displayName) },
-        )
-        // Dla własnych kategorii: osobny mały przycisk X obok chipa
+        FilterChip(selected = isSelected, onClick = onSelect, label = { Text(option.displayName) })
         if (onDelete != null) {
             IconButton(
                 onClick = onDelete,
@@ -223,10 +331,7 @@ private fun CategoryChip(
 }
 
 @Composable
-private fun AddCategoryDialog(
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun AddCategoryDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
@@ -245,47 +350,37 @@ private fun AddCategoryDialog(
                 isError = error,
                 supportingText = if (error) ({ Text("Podaj nazwę kategorii") }) else null,
                 singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             )
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    if (text.isBlank()) { error = true; return@TextButton }
-                    onConfirm(text)
-                }
-            ) { Text("Dodaj") }
+            TextButton(onClick = {
+                if (text.isBlank()) { error = true; return@TextButton }
+                onConfirm(text)
+            }) { Text("Dodaj") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) } },
     )
 }
 
 @Composable
-private fun DeleteCategoryDialog(
-    categoryName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun DeleteCategoryDialog(categoryName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Usuń kategorię?") },
-        text = {
-            Text("Kategoria \"$categoryName\" zostanie usunięta. Zadania z tą kategorią pozostaną, ale nie będą wyświetlać się w tej grupie.")
-        },
+        text = { Text("Kategoria \"$categoryName\" zostanie usunięta. Zadania z tą kategorią pozostaną, ale nie będą wyświetlać się w tej grupie.") },
         confirmButton = {
             TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text("Usuń")
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) } },
     )
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun SectionLabel(text: String) {
@@ -298,43 +393,24 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun DueDatePicker(
-    dueDateMs: Long?,
-    onDateSelected: (Long) -> Unit,
-    onClear: () -> Unit,
-) {
+private fun DueDatePicker(dueDateMs: Long?, onDateSelected: (Long) -> Unit, onClear: () -> Unit) {
     val context = LocalContext.current
     val zone = ZoneId.of("Europe/Warsaw")
 
     val formatted = dueDateMs?.let {
-        val zdt = Instant.ofEpochMilli(it).atZone(zone)
-        zdt.format(DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale("pl")))
+        Instant.ofEpochMilli(it).atZone(zone)
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale("pl")))
     }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
             onClick = {
-                val now = dueDateMs?.let {
-                    Instant.ofEpochMilli(it).atZone(zone)
-                } ?: ZonedDateTime.now(zone)
-
-                DatePickerDialog(
-                    context,
-                    { _, year, month, day ->
-                        TimePickerDialog(
-                            context,
-                            { _, hour, minute ->
-                                val selected = ZonedDateTime.of(year, month + 1, day, hour, minute, 0, 0, zone)
-                                onDateSelected(selected.toInstant().toEpochMilli())
-                            },
-                            now.hour, now.minute, true,
-                        ).show()
-                    },
-                    now.year, now.monthValue - 1, now.dayOfMonth,
-                ).show()
+                val now = dueDateMs?.let { Instant.ofEpochMilli(it).atZone(zone) } ?: ZonedDateTime.now(zone)
+                DatePickerDialog(context, { _, year, month, day ->
+                    TimePickerDialog(context, { _, hour, minute ->
+                        onDateSelected(ZonedDateTime.of(year, month + 1, day, hour, minute, 0, 0, zone).toInstant().toEpochMilli())
+                    }, now.hour, now.minute, true).show()
+                }, now.year, now.monthValue - 1, now.dayOfMonth).show()
             },
             modifier = Modifier.weight(1f),
         ) {
@@ -342,7 +418,6 @@ private fun DueDatePicker(
             Spacer(Modifier.width(4.dp))
             Text(formatted ?: stringResource(R.string.date_no_date))
         }
-
         if (dueDateMs != null) {
             IconButton(onClick = onClear) {
                 Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.btn_clear_date))

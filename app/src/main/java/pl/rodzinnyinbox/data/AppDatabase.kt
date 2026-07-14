@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @TypeConverters(CategoryListConverter::class)
 @Database(
     entities = [Task::class, CustomCategory::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,5 +52,12 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         """.trimIndent())
         db.execSQL("DROP TABLE tasks")
         db.execSQL("ALTER TABLE tasks_new RENAME TO tasks")
+    }
+}
+
+// Migracja: dodanie kolumny attachmentPaths
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tasks ADD COLUMN attachmentPaths TEXT NOT NULL DEFAULT ''")
     }
 }

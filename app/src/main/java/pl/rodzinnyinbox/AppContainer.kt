@@ -6,6 +6,7 @@ import pl.rodzinnyinbox.data.ApiKeyStore
 import pl.rodzinnyinbox.data.AppDatabase
 import pl.rodzinnyinbox.data.MIGRATION_1_2
 import pl.rodzinnyinbox.data.MIGRATION_2_3
+import pl.rodzinnyinbox.data.MIGRATION_3_4
 import pl.rodzinnyinbox.data.appDataStore
 import pl.rodzinnyinbox.domain.CategoryRepository
 import pl.rodzinnyinbox.domain.ReminderScheduler
@@ -23,7 +24,7 @@ class AppContainer(context: Context) {
         AppDatabase::class.java,
         "rodzinny_inbox.db",
     )
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
         .build()
 
     val taskRepository = TaskRepository(database.taskDao())

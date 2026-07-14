@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                                 @Suppress("UNCHECKED_CAST")
                                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
                                     AddTaskViewModel(
+                                        app,
                                         app.container.taskRepository,
                                         app.container.categoryRepository,
                                         app.container.reminderScheduler,
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
                                 @Suppress("UNCHECKED_CAST")
                                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
                                     AddTaskViewModel(
+                                        app,
                                         app.container.taskRepository,
                                         app.container.categoryRepository,
                                         app.container.reminderScheduler,

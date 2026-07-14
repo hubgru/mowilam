@@ -1,0 +1,25 @@
+# Pliki lokalne — nie trafiają do repo
+local.properties
+*.jks
+*.keystore
+signing.properties
+google-services.json
+
+# Gradle
+.gradle/
+build/
+app/build/
+**/build/
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.DS_Store
+Thumbs.db
+
+# Pliki IDE wygenerowane
+app/src/main/java/pl/rodzinnyinbox/BuildConfig.kt

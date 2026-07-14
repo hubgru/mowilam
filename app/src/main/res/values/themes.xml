@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RodzinnyInbox" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- AlarmActivity używa tych samych atrybutów co główna aplikacja;
+         flagi okna ustawiane są programatycznie w AlarmActivity.onCreate() -->
+    <style name="Theme.RodzinnyInbox.Alarm" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

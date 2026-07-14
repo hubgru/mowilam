@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mówiłam</string>
+
+    <!-- Nawigacja -->
+    <string name="nav_tasks">Zadania</string>
+    <string name="nav_settings">Ustawienia</string>
+
+    <!-- Kategorie -->
+    <string name="category_zakupy">Zakupy</string>
+    <string name="category_sprzatanie">Sprzątanie</string>
+    <string name="category_dom">Dom</string>
+    <string name="category_dziecko">Dziecko</string>
+    <string name="category_malzenstwo">Małżeństwo</string>
+    <string name="category_inne">Inne</string>
+
+    <!-- Priorytety -->
+    <string name="priority_pilne">Pilne</string>
+    <string name="priority_normalne">Normalne</string>
+    <string name="priority_kiedys">Kiedyś</string>
+
+    <!-- Poziom przypomnienia -->
+    <string name="reminder_brak">Brak</string>
+    <string name="reminder_standard">Standardowe</string>
+    <string name="reminder_alarm">Alarm nadrzędny</string>
+
+    <!-- Ekran listy zadań -->
+    <string name="screen_tasks_title">Mówiłam</string>
+    <string name="tasks_empty">Brak zadań. Dodaj pierwsze!</string>
+    <string name="tasks_empty_category">Brak zadań w tej kategorii.</string>
+    <string name="add_task_fab">Dodaj zadanie</string>
+    <string name="task_done">Zrobione</string>
+    <string name="task_reopen">Otwórz ponownie</string>
+    <string name="filter_open">Otwarte</string>
+    <string name="filter_done">Zrobione</string>
+    <string name="filter_all">Wszystkie</string>
+
+    <!-- Dodawanie zadania -->
+    <string name="screen_add_task">Nowe zadanie</string>
+    <string name="screen_edit_task">Edytuj zadanie</string>
+    <string name="field_title">Tytuł zadania</string>
+    <string name="field_title_hint">np. Kupić mleko bez laktozy</string>
+    <string name="field_category">Kategoria</string>
+    <string name="field_priority">Priorytet</string>
+    <string name="field_due_date">Termin</string>
+    <string name="field_due_time">Godzina</string>
+    <string name="field_reminder">Przypomnienie</string>
+    <string name="btn_save">Zapisz</string>
+    <string name="btn_cancel">Anuluj</string>
+    <string name="btn_clear_date">Usuń termin</string>
+    <string name="error_title_empty">Podaj tytuł zadania</string>
+    <string name="error_alarm_needs_date">Alarm nadrzędny wymaga ustawienia terminu</string>
+
+    <!-- Alarm ekran -->
+    <string name="alarm_screen_title">Przypomnienie</string>
+    <string name="alarm_btn_done">Zrobione</string>
+    <string name="alarm_btn_snooze">Drzemka</string>
+    <string name="alarm_snooze_30min">30 minut</string>
+    <string name="alarm_snooze_2h">2 godziny</string>
+    <string name="alarm_snooze_tomorrow">Jutro 9:00</string>
+
+    <!-- Powiadomienia -->
+    <string name="notification_channel_standard_name">Przypomnienia standardowe</string>
+    <string name="notification_channel_standard_desc">Zwykłe powiadomienia o zadaniach</string>
+    <string name="notification_channel_alarm_name">Alarmy nadrzędne</string>
+    <string name="notification_channel_alarm_desc">Alerty pełnoekranowe — krytyczne zadania</string>
+    <string name="notification_title">Przypomnienie</string>
+
+    <!-- Ustawienia / Diagnostyka -->
+    <string name="screen_settings">Ustawienia</string>
+    <string name="settings_diagnostics_title">Diagnostyka alarmów</string>
+    <string name="diag_post_notifications">Uprawnienie do powiadomień</string>
+    <string name="diag_exact_alarm">Dokładne alarmy</string>
+    <string name="diag_full_screen_intent">Pełnoekranowe intenty</string>
+    <string name="diag_battery_optimization">Optymalizacja baterii wyłączona</string>
+    <string name="diag_btn_fix">Napraw</string>
+    <string name="diag_btn_test_alarm">Alarm testowy (za 1 min)</string>
+    <string name="diag_test_alarm_title">Alarm testowy</string>
+    <string name="diag_test_alarm_body">Jeśli widzisz ten ekran — alarmy działają!</string>
+    <string name="diag_ok">OK</string>
+    <string name="diag_missing">Brakuje</string>
+
+    <!-- Daty -->
+    <string name="date_today">Dziś</string>
+    <string name="date_tomorrow">Jutro</string>
+    <string name="date_no_date">Bez terminu</string>
+    <string name="date_overdue">Przeterminowane</string>
+</resources>

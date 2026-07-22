@@ -23,6 +23,8 @@ import pl.rodzinnyinbox.ui.confirm.ConfirmTasksViewModel
 import pl.rodzinnyinbox.ui.ingest.IngestScreen
 import pl.rodzinnyinbox.ui.settings.SettingsScreen
 import pl.rodzinnyinbox.ui.settings.SettingsViewModel
+import pl.rodzinnyinbox.ui.taskdetail.TaskDetailScreen
+import pl.rodzinnyinbox.ui.taskdetail.TaskDetailViewModel
 import pl.rodzinnyinbox.ui.tasks.TaskListScreen
 import pl.rodzinnyinbox.ui.tasks.TaskListViewModel
 import pl.rodzinnyinbox.ui.theme.RodzinnyInboxTheme
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
                                 viewModel = vm,
                                 onAddTask = { navController.navigate("add_task") },
                                 onEditTask = { id -> navController.navigate("edit_task/$id") },
+                                onTaskClick = { id -> navController.navigate("task_detail/$id") },
                                 onIngest = { navController.navigate("ingest") },
                                 onVoice = { navController.navigate("voice") },
                                 onSettings = { navController.navigate("settings") },
@@ -110,6 +113,27 @@ class MainActivity : ComponentActivity() {
                             AddTaskScreen(
                                 viewModel = vm,
                                 isEdit = true,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable(
+                            route = "task_detail/{taskId}",
+                            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+                        ) { backStack ->
+                            val taskId = backStack.arguments?.getString("taskId")
+                            val vm: TaskDetailViewModel = viewModel(factory = object : ViewModelProvider.Factory {
+                                @Suppress("UNCHECKED_CAST")
+                                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                                    TaskDetailViewModel(
+                                        app.container.taskRepository,
+                                        app.container.reminderScheduler,
+                                        backStack.savedStateHandle.apply { set("taskId", taskId) },
+                                    ) as T
+                            })
+                            TaskDetailScreen(
+                                viewModel = vm,
+                                onEdit = { id -> navController.navigate("edit_task/$id") },
                                 onBack = { navController.popBackStack() },
                             )
                         }

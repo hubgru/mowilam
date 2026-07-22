@@ -2,6 +2,7 @@ package pl.rodzinnyinbox.ui.tasks
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +34,7 @@ fun TaskListScreen(
     viewModel: TaskListViewModel,
     onAddTask: () -> Unit,
     onEditTask: (String) -> Unit,
+    onTaskClick: (String) -> Unit = onEditTask,
     onIngest: () -> Unit = {},
     onVoice: () -> Unit = {},
     onSettings: () -> Unit = {},
@@ -151,6 +153,7 @@ fun TaskListScreen(
                 },
                 onEdit = { onEditTask(it.id) },
                 onDelete = { viewModel.deleteTask(it) },
+                onClick = { onTaskClick(it.id) },
                 onRetryUnprocessed = { viewModel.retryUnprocessed() },
             )
         }
@@ -167,6 +170,7 @@ private fun TabContent(
     onToggleDone: (Task) -> Unit,
     onEdit: (Task) -> Unit,
     onDelete: (Task) -> Unit,
+    onClick: (Task) -> Unit,
     onRetryUnprocessed: () -> Unit,
 ) {
     val isDoneTab = tabKey == TaskListViewModel.TAB_DONE
@@ -202,6 +206,7 @@ private fun TabContent(
                 onToggleDone = { onToggleDone(task) },
                 onEdit = { onEdit(task) },
                 onDelete = { onDelete(task) },
+                onClick = { onClick(task) },
             )
         }
     }
@@ -318,6 +323,7 @@ private fun TaskRow(
     onToggleDone: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onClick: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val isDone = task.statusEnum() == TaskStatus.ZROBIONE
@@ -326,6 +332,7 @@ private fun TaskRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp)
+            .clickable(onClick = onClick)
             .animateContentSize(),
         colors = CardDefaults.cardColors(
             containerColor = if (isDone) MaterialTheme.colorScheme.surfaceVariant
